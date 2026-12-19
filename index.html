@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#10161f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breathing">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Breathing</title>
+</head>
+<body>
+<!-- PASTE START -->
+<!-- Breathing timer (12/19/2026): Kapalabhati, Bhastrika, Pranayama. Sound guides; eyes stay closed.
+     Offline app version: the same page plus an offline helper (sw.js). -->
+<style>
+
+#br{--bg:#10161f;--panel:#18212d;--line:#2a3646;--ink:#efe9dc;--muted:#9aa4b2;--gold:#d9b26f;--gold-ink:#1a1408;
+  position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:var(--bg);color:var(--ink);
+  font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#br *,#br *::before,#br *::after{box-sizing:border-box}
+#br button{font:inherit;color:inherit;border:0;background:none;margin:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#br [hidden]{display:none !important}
+
+.br-home{max-width:520px;margin:0 auto;
+  padding:calc(20px + env(safe-area-inset-top)) 18px 0}
+.br-title{font-size:26px;font-weight:600;margin:4px 0 16px;letter-spacing:.01em}
+
+.br-ex{display:grid;grid-template-columns:1fr;gap:10px}
+.br-exbtn{display:block;width:100%;min-height:58px;padding:14px 18px;border-radius:14px;text-align:left;
+  font-size:20px !important;font-weight:600 !important;background:var(--panel) !important;border:2px solid var(--line) !important}
+.br-exbtn[aria-pressed="true"]{background:var(--gold) !important;color:var(--gold-ink) !important;border-color:var(--gold) !important}
+
+.br-todo{background:var(--panel);border-radius:14px;padding:12px 14px 12px 14px;margin-top:14px}
+.br-todo-h{font-size:16px;font-weight:700;color:var(--gold);margin:0 0 6px}
+.br-todo ol{margin:0;padding:0 0 0 22px}
+.br-todo li{font-size:16px;line-height:1.35;margin:6px 0;padding-left:2px}
+.br-hear{color:var(--muted);font-size:15px;margin:12px 2px 8px}
+
+.br-set{background:var(--panel);border-radius:14px;padding:4px 14px}
+.br-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;border-bottom:1px solid var(--line)}
+.br-row:last-child{border-bottom:0}
+.br-lab{font-size:16px;line-height:1.25}
+.br-step{display:flex;align-items:center;gap:6px;flex:none}
+.br-pm{width:46px;height:46px;border-radius:12px;background:#223042 !important;font-size:26px !important;line-height:1 !important;font-weight:500 !important}
+.br-pm:disabled{opacity:.35;cursor:default}
+.br-val{min-width:88px;text-align:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.br-sw{position:relative;width:64px;height:38px;border-radius:19px;background:#33404f !important;flex:none;transition:background .15s}
+.br-sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform .15s}
+.br-sw[aria-checked="true"]{background:var(--gold) !important}
+.br-sw[aria-checked="true"]::after{transform:translateX(26px)}
+
+.br-go{position:sticky;bottom:0;margin:0 -18px;padding:14px 18px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(16,22,31,0),var(--bg) 22%)}
+.br-play{display:block;width:100%;min-height:68px;border-radius:16px;
+  background:var(--gold) !important;color:var(--gold-ink) !important;font-size:24px !important;font-weight:700 !important;letter-spacing:.02em}
+
+.br-run{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+.br-stop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;min-width:96px;min-height:48px;padding:10px 18px;border-radius:12px;
+  background:#223042 !important;font-size:18px !important;font-weight:600 !important}
+.br-pause{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;min-width:110px;min-height:48px;padding:10px 18px;border-radius:12px;
+  background:#223042 !important;font-size:18px !important;font-weight:600 !important}
+.br-run.is-paused .br-pause{background:var(--gold) !important;color:var(--gold-ink) !important}
+.br-run.is-paused .br-hint{font-size:24px;color:var(--gold)}
+.br-where{color:var(--muted);font-size:18px;min-height:25px}
+.br-phase{font-size:44px;font-weight:700;line-height:1.1;margin-top:10px}
+.br-side{font-size:34px;font-weight:600;color:var(--gold);min-height:44px;margin-top:6px;text-transform:capitalize}
+.br-count{font-size:104px;font-weight:300;line-height:1;min-height:110px;margin-top:10px;font-variant-numeric:tabular-nums}
+.br-of{font-size:22px;color:var(--muted);font-weight:400}
+.br-hint{font-size:20px;color:var(--ink);min-height:28px;margin-top:14px}
+.br-note{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:20px;right:20px;color:var(--muted);font-size:14px}
+.br-run.is-hold{background:#0b1017}
+.br-run.is-hold .br-hint{font-size:24px;color:var(--gold)}
+</style>
+
+<div id="br">
+  <main class="br-home" id="br-home">
+    <h1 class="br-title">Breathing</h1>
+    <div class="br-ex" id="br-ex">
+      <button type="button" class="br-exbtn" data-ex="kap" aria-pressed="false">Kapalabhati</button>
+      <button type="button" class="br-exbtn" data-ex="bha" aria-pressed="false">Bhastrika</button>
+      <button type="button" class="br-exbtn" data-ex="pra" aria-pressed="false">Pranayama</button>
+      <button type="button" class="br-exbtn" data-ex="wim" aria-pressed="false">Wim Hof</button>
+    </div>
+    <div class="br-todo"><p class="br-todo-h">What to do</p><ol id="br-todo"></ol></div>
+    <p class="br-hear" id="br-hear"></p>
+    <div class="br-set" id="br-set"></div>
+    <div class="br-go"><button type="button" class="br-play" id="br-play">&#9654;&#xFE0E; Play</button></div>
+  </main>
+
+  <div class="br-run" id="br-run" hidden>
+    <button type="button" class="br-stop" id="br-stop">Stop</button>
+    <button type="button" class="br-pause" id="br-pause">Pause</button>
+    <div class="br-where" id="br-where"></div>
+    <div class="br-phase" id="br-phase"></div>
+    <div class="br-side" id="br-side"></div>
+    <div class="br-count" id="br-count"></div>
+    <div class="br-hint" id="br-hint"></div>
+    <div class="br-note" id="br-note"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var READY = 5; // quiet seconds after Play, before the first bell
+
+  // ---------- the exercises and their settings ----------
+  function secs(v) { return v + " sec"; }
+  function mmss(v) { var m = Math.floor(v / 60), s = v % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  var EX = {
+    kap: { hear: "A soft tick for each breath out. A bell ends each set.",
+      todo: function () { return [
+        "Breathe out hard and fast. Pull your belly in and back.",
+        "Let the breath in happen by itself. Just let your belly go.",
+        "Do one breath out on each tick. 10 breaths out make 1 set."]; }, fields: [
+      { k: "sets", label: "Sets", min: 1, max: 12, step: 1, def: 1 },
+      { k: "sec",  label: "Seconds per breath out", min: 0.5, max: 2, step: 0.25, def: 1, fmt: secs },
+      { k: "rest", label: "Rest between sets", min: 15, max: 180, step: 15, def: 60, fmt: mmss } ] },
+    bha: { hear: "A tick for each quick breath. A bell at each change. Tap the screen to end the hold.",
+      todo: function (o) { return [
+        "Breathe in and out fast, " + o.breaths + " times. Do one breath on each tick.",
+        "After the " + o.breaths + "th breath out, take your deepest comfortable breath in.",
+        "Hold it as long as feels comfortable. Tap the screen when you're ready.",
+        "Breathe out as deeply as you can. That's 1 set.",
+        "Don't go to extremes."]; }, fields: [
+      { k: "sets",    label: "Sets", min: 1, max: 12, step: 1, def: 3 },
+      { k: "breaths", label: "Quick breaths per set", min: 10, max: 20, step: 1, def: 10 },
+      { k: "inC",     label: "Deep breath in (counts)", min: 2, max: 15, step: 1, def: 5 },
+      { k: "outC",    label: "Deep breath out (counts)", min: 2, max: 15, step: 1, def: 5 },
+      { k: "sec",     label: "Seconds per count", min: 0.5, max: 2, step: 0.25, def: 1, fmt: secs },
+      { k: "rest",    label: "Rest between sets", min: 15, max: 180, step: 15, def: 60, fmt: mmss } ] },
+    pra: { hear: "A bell at each change. The voice says left or right.", voice: true,
+      todo: function (o) { var L = o.level; return [
+        "Close your right nostril with your right thumb. Breathe in on the left for " + L + ".",
+        "Close the left side too, with your ring and little fingers. Hold for " + 4 * L + ".",
+        "Lift your thumb. Breathe out on the right for " + 2 * L + ".",
+        "Breathe in on the right for " + L + ".",
+        "Close both sides. Hold for " + 4 * L + ".",
+        "Lift your fingers. Breathe out on the left for " + 2 * L + ".",
+        "That's 1 round. The next round starts on the left again."]; }, fields: [
+      { k: "level",  label: "Counts: in \u00b7 hold \u00b7 out", min: 4, max: 8, step: 1, def: 4, fmt: function (v) { return v + " \u00b7 " + 4 * v + " \u00b7 " + 2 * v; } },
+      { k: "rounds", label: "Rounds", min: 1, max: 80, step: 1, def: 10 },
+      { k: "sec",    label: "Seconds per count", min: 0.5, max: 2, step: 0.25, def: 1, fmt: secs } ] },
+    wim: { hear: "A bell starts each round. A tick for each breath in. A bell at each change. Tap the screen to end the hold.",
+      todo: function (o) { return [
+        "Sit or lie down. Never do this in or near water, or while driving. You could pass out, though it's rare.",
+        "Breathe in deeply through your nose or mouth, belly out. Let it go without force.",
+        "Take " + o.breaths + " breaths, one on each tick.",
+        "After the last breath out, hold. Tap the screen when you need to breathe.",
+        "Take one big breath in, belly out. Hold for " + o.recov + " seconds, then let go.",
+        o.rest ? "That's 1 round. Rest, then the next round starts." : "That's 1 round. The next round starts right after you let go.",
+        "To step up: start at 3 rounds of 30. Then do 4 rounds. Then work up to 40 breaths."]; }, fields: [
+      { k: "rounds",  label: "Rounds", min: 1, max: 5, step: 1, def: 3 },
+      { k: "breaths", label: "Breaths per round", min: 30, max: 40, step: 1, def: 30 },
+      { k: "sec",     label: "Seconds per breath", min: 1.5, max: 4, step: 0.5, def: 2, fmt: secs },
+      { k: "recov",   label: "Big-breath hold", min: 10, max: 20, step: 1, def: 15, fmt: secs },
+      { k: "rest",    label: "Rest between rounds", min: 0, max: 180, step: 15, def: 0, fmt: function (v) { return v ? mmss(v) : "None"; } } ] }
+  };
+
+  // ---------- remembered settings ----------
+  var KEY = "breathing.v1";
+  var S = { ex: "kap", voice: true, kap: {}, bha: {}, pra: {}, wim: {} };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && typeof saved === "object") {
+    if (EX[saved.ex]) S.ex = saved.ex;
+    if (typeof saved.voice === "boolean") S.voice = saved.voice;
+    Object.keys(EX).forEach(function (x) { if (saved[x] && typeof saved[x] === "object") S[x] = saved[x]; });
+  } } catch (e) {}
+  Object.keys(EX).forEach(function (x) { EX[x].fields.forEach(function (f) {
+    var v = Number(S[x][f.k]);
+    if (!isFinite(v)) v = f.def;
+    v = Math.round(Math.min(f.max, Math.max(f.min, v)) / f.step) * f.step;
+    S[x][f.k] = Math.round(v * 100) / 100;
+  }); });
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ---------- home screen ----------
+  function drawHome() {
+    var ex = EX[S.ex], set = S[S.ex];
+    Array.prototype.forEach.call($("br-ex").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-ex") === S.ex)); });
+    var ol = $("br-todo"); ol.innerHTML = "";
+    ex.todo(set).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
+    $("br-hear").textContent = ex.hear;
+    var box = $("br-set"); box.innerHTML = "";
+    ex.fields.forEach(function (f) {
+      var row = document.createElement("div"); row.className = "br-row";
+      var lab = document.createElement("div"); lab.className = "br-lab"; lab.textContent = f.label;
+      var st = document.createElement("div"); st.className = "br-step";
+      var minus = document.createElement("button"); minus.type = "button"; minus.className = "br-pm"; minus.textContent = "\u2212"; minus.setAttribute("aria-label", "Less " + f.label);
+      var val = document.createElement("div"); val.className = "br-val"; val.textContent = f.fmt ? f.fmt(set[f.k]) : set[f.k];
+      var plus = document.createElement("button"); plus.type = "button"; plus.className = "br-pm"; plus.textContent = "+"; plus.setAttribute("aria-label", "More " + f.label);
+      minus.disabled = set[f.k] <= f.min; plus.disabled = set[f.k] >= f.max;
+      function bump(d) { set[f.k] = Math.round(Math.min(f.max, Math.max(f.min, set[f.k] + d * f.step)) * 100) / 100; save(); drawHome(); }
+      minus.onclick = function () { bump(-1); }; plus.onclick = function () { bump(1); };
+      st.appendChild(minus); st.appendChild(val); st.appendChild(plus);
+      row.appendChild(lab); row.appendChild(st); box.appendChild(row);
+    });
+    if (ex.voice) {
+      var row = document.createElement("div"); row.className = "br-row";
+      var lab = document.createElement("div"); lab.className = "br-lab"; lab.textContent = "Voice says left and right";
+      var sw = document.createElement("button"); sw.type = "button"; sw.className = "br-sw"; sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", String(S.voice)); sw.setAttribute("aria-label", "Voice");
+      sw.onclick = function () { S.voice = !S.voice; save(); drawHome(); };
+      row.appendChild(lab); row.appendChild(sw); box.appendChild(row);
+    }
+  }
+  $("br-ex").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ex]"); if (!b) return;
+    S.ex = b.getAttribute("data-ex"); save(); drawHome();
+  });
+
+  // ---------- the steps of one practice ----------
+  // Each step: label, where (set/round), side, kind (ready|ticks|count|timer|rest|hold|done), dur in seconds (null = wait for a tap),
+  // bell (ring at the start), ticks {n, every} (a tick at every, 2*every ... n*every), say (word for the voice).
+  function build(ex, o) {
+    var st = [{ label: "Get ready", kind: "ready", dur: READY }], i, r;
+    function between(i, n, where) {
+      if (i < n) st.push({ label: "Rest", where: where, side: "Normal breathing", kind: "rest", dur: o.rest, bell: true });
+    }
+    if (ex === "kap") {
+      for (i = 1; i <= o.sets; i++) {
+        var w = "Set " + i + " of " + o.sets;
+        st.push({ label: "Breathe out", where: w, kind: "ticks", dur: o.sec * 11, bell: true, ticks: { n: 10, every: o.sec } });
+        between(i, o.sets, w);
+      }
+    } else if (ex === "bha") {
+      for (i = 1; i <= o.sets; i++) {
+        var w2 = "Set " + i + " of " + o.sets;
+        st.push({ label: "Quick breaths", where: w2, kind: "ticks", dur: o.sec * (o.breaths + 1), bell: true, ticks: { n: o.breaths, every: o.sec } });
+        st.push({ label: "Deep breath in", where: w2, kind: "count", dur: o.sec * o.inC, n: o.inC, bell: true });
+        st.push({ label: "Hold", where: w2, kind: "hold", dur: null, bell: true, hint: "Tap anywhere to breathe out" });
+        st.push({ label: "Deep breath out", where: w2, kind: "count", dur: o.sec * o.outC, n: o.outC, bell: true });
+        between(i, o.sets, w2);
+      }
+    } else if (ex === "wim") {
+      for (r = 1; r <= o.rounds; r++) {
+        var w4 = "Round " + r + " of " + o.rounds;
+        st.push({ label: "Deep breaths", where: w4, kind: "ticks", dur: o.sec * (o.breaths + 1), bell: true, ticks: { n: o.breaths, every: o.sec } });
+        st.push({ label: "Hold", where: w4, side: "After the last breath out", kind: "hold", dur: null, bell: true, hint: "Tap anywhere to breathe in" });
+        st.push({ label: "Big breath in", where: w4, side: "Hold it", kind: "timer", dur: o.recov, bell: true });
+        if (r < o.rounds && o.rest) st.push({ label: "Rest", where: w4, side: "Normal breathing", kind: "rest", dur: o.rest, bell: true });
+      }
+    } else {
+      var L = o.level;
+      for (r = 1; r <= o.rounds; r++) {
+        var w3 = "Round " + r + " of " + o.rounds;
+        [["Breathe in", "left", L], ["Hold", "", 4 * L], ["Breathe out", "right", 2 * L],
+         ["Breathe in", "right", L], ["Hold", "", 4 * L], ["Breathe out", "left", 2 * L]].forEach(function (p) {
+          st.push({ label: p[0], where: w3, side: p[1], kind: "count", dur: o.sec * p[2], n: p[2], bell: true, say: p[1] || null });
+        });
+      }
+    }
+    st.push({ label: "Done", kind: "done", dur: 0 });
+    return st;
+  }
+
+  // ---------- sound (made in the page; no sound files) ----------
+  // A fresh sound engine on every Play (made inside the tap, as phones require); closed again on Stop.
+  var ac = null, master = null, sessionSet = false;
+  function audioUp() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!sessionSet) { sessionSet = true; try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} } // iPhone: play with the silent switch on; set once only
+    audioDown();
+    try { ac = new AC(); } catch (e) { ac = null; return false; }
+    master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+    wake();
+    try { var b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(master); s.start(0); } catch (e) {} // unlock on iPhone
+    return true;
+  }
+  function wake() { if (ac && ac.state !== "running" && ac.state !== "closed") { try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } }
+  function audioDown() { if (ac) { try { master.disconnect(); } catch (e) {} try { ac.close(); } catch (e) {} } ac = null; master = null; }
+  function soundOn() { return !!(ac && ac.state === "running"); }
+  // Play a sound at a moment on the page clock (seconds). The sound engine's own clock may differ or stand still; the page clock leads.
+  function at2audio(at) { return ac.currentTime + Math.max(0, at - now()); }
+  function bell(at) {
+    log("bell", at); if (!soundOn()) return;
+    var t = at2audio(at), f = 528, parts = [[1, 0.32, 3.2], [2.0, 0.12, 2.2], [2.76, 0.09, 1.6], [5.4, 0.03, 0.9]];
+    parts.forEach(function (p) {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f * p[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + p[2] + 0.05);
+    });
+  }
+  function tick(at) {
+    log("tick", at); if (!soundOn()) return;
+    var t = at2audio(at), o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
+  }
+
+  // ---------- voice ----------
+  var hasVoice = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  function pickVoice() {
+    var vs = hasVoice ? speechSynthesis.getVoices() : [], like = ["Samantha", "Ava", "Allison", "Susan", "Karen", "Moira", "Zira", "Google US English"];
+    for (var i = 0; i < like.length; i++) for (var j = 0; j < vs.length; j++) if (vs[j].name.indexOf(like[i]) === 0) return vs[j];
+    for (j = 0; j < vs.length; j++) if (/^en[-_]US/i.test(vs[j].lang)) return vs[j];
+    return null;
+  }
+  function voiceWanted() { return hasVoice && S.voice && S.ex === "pra"; }
+  function say(word, at) {
+    log("say:" + word, at);
+    if (!voiceWanted()) return;
+    try {
+      var u = new SpeechSynthesisUtterance(word), v = pickVoice();
+      if (v) u.voice = v;
+      u.lang = "en-US"; u.rate = 0.8; u.pitch = 0.95; u.volume = 0.8;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function voiceUp() { // Pranayama with the voice on only; must happen inside the Play tap on iPhone
+    if (!voiceWanted()) return;
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  }
+
+  // ---------- keep the screen awake ----------
+  var lock = null, awakeOk = true;
+  function wakeUp() {
+    if (!("wakeLock" in navigator)) { awakeOk = false; return; }
+    try {
+      navigator.wakeLock.request("screen").then(function (l) {
+        lock = l; awakeOk = true;
+        l.addEventListener("release", function () { lock = null; });
+      }).catch(function () { awakeOk = false; });
+    } catch (e) { awakeOk = false; }
+  }
+  function wakeDown() { if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
+  document.addEventListener("visibilitychange", function () {
+    if (run && !run.over && document.visibilityState === "visible") { if (!lock) wakeUp(); if (!run.paused) wake(); }
+  });
+
+  // ---------- running a practice ----------
+  // The page clock (performance.now) leads everything: steps, counts and the screen keep going even if the phone holds sound back.
+  // A pump every 25 ms starts each step a moment early and hands its sounds to the sound engine for their exact moment.
+  var run = null, LOOK = 0.15;
+  function now() { return performance.now() / 1000; }
+  function go(i, at) {
+    var s = run.steps[i];
+    run.marks.push({ i: i, at: at });
+    run.waiting = false; run.next = null;
+    if (s.kind === "done") { bell(at); bell(at + 1.4); bell(at + 2.8); run.doneAt = at; return; }
+    if (s.bell) bell(at);
+    if (s.ticks) for (var k = 1; k <= s.ticks.n; k++) run.ticks.push(at + k * s.ticks.every);
+    if (s.say) run.says.push({ word: s.say, at: at + 0.35 });
+    if (s.dur === null) { run.holdAt = at; return; }
+    run.next = at + s.dur;
+  }
+  function pump() {
+    if (!run) return;
+    if (run.paused) { draw(run.paused); return; }
+    var t = now();
+    if (!soundOn()) wake();
+    while (run.next !== null && t >= run.next - LOOK) go(run.marks[run.marks.length - 1].i + 1, run.next);
+    while (run.ticks.length && run.ticks[0] <= t + LOOK) tick(run.ticks.shift());
+    while (run.says.length && run.says[0].at <= t) { var w = run.says.shift(); say(w.word, w.at); }
+    if (run.holdAt !== null && t >= run.holdAt) { run.waiting = true; run.holdAt = null; }
+    if (run.doneAt !== null && t >= run.doneAt && !run.over) finish();
+    draw(t);
+  }
+  function start() {
+    voiceUp();
+    var ok = audioUp();
+    wakeUp();
+    run = { steps: build(S.ex, S[S.ex]), marks: [], ticks: [], says: [], next: null, holdAt: null, doneAt: null, waiting: false, over: false, soundless: 0, paused: null };
+    $("br-home").hidden = true; $("br-run").hidden = false; $("br-stop").textContent = "Stop";
+    $("br-pause").hidden = false; $("br-pause").textContent = "Pause";
+    $("br-note").textContent = ok ? "" : "This browser can't play the sounds.";
+    go(0, now() + 0.1);
+    run.timer = setInterval(pump, 25); pump();
+  }
+  function pauseOrResume() {
+    if (!run || run.over) return;
+    if (!run.paused) {
+      run.paused = now();
+      if (ac && ac.state === "running") { try { var p = ac.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+      if (hasVoice) try { speechSynthesis.cancel(); } catch (e) {}
+      $("br-pause").textContent = "Resume";
+    } else {
+      var d = now() - run.paused; run.paused = null;
+      run.marks.forEach(function (m) { m.at += d; });
+      run.ticks = run.ticks.map(function (x) { return x + d; });
+      run.says.forEach(function (x) { x.at += d; });
+      if (run.next !== null) run.next += d;
+      if (run.holdAt !== null) run.holdAt += d;
+      if (run.doneAt !== null) run.doneAt += d;
+      run.soundless = 0;
+      wake(); // inside the tap, so phones allow the sound back
+      $("br-pause").textContent = "Pause";
+    }
+    pump();
+  }
+  function tapRun() {
+    if (!run || run.paused) return;
+    if (!soundOn() && ac) wake(); // a tap counts as permission to start sound again
+    if (!run.waiting) return;
+    run.waiting = false;
+    go(run.marks[run.marks.length - 1].i + 1, now() + 0.05);
+  }
+  function finish() { run.over = true; $("br-stop").textContent = "Back"; $("br-pause").hidden = true; setTimeout(function () { if (run && run.over) wakeDown(); }, 4500); }
+  function stop() {
+    if (run) clearInterval(run.timer);
+    run = null; audioDown(); wakeDown();
+    if (hasVoice) try { speechSynthesis.cancel(); } catch (e) {}
+    $("br-run").hidden = true; $("br-home").hidden = false; $("br-run").className = "br-run";
+  }
+  function draw(t) {
+    var m = run.marks[0];
+    for (var j = 0; j < run.marks.length; j++) if (run.marks[j].at <= t + 0.03) m = run.marks[j];
+    var s = run.steps[m.i], el = Math.max(0, t - m.at), c = "", of = "", hint = "";
+    if (s.kind === "ready" || s.kind === "rest" || s.kind === "timer") { var left = Math.max(1, Math.ceil(s.dur - el)); c = s.kind === "rest" ? mmss(left) : String(left); }
+    else if (s.kind === "ticks") { var n = Math.min(s.ticks.n, Math.floor(el / s.ticks.every + 1e-6)); c = n ? String(n) : ""; of = n ? " of " + s.ticks.n : ""; }
+    else if (s.kind === "count") { c = String(Math.min(s.n, Math.floor(el / (s.dur / s.n) + 1e-6) + 1)); }
+    else if (s.kind === "hold") { hint = s.hint; }
+    if (run.paused) hint = "Paused. Tap Resume to go on.";
+    // sound held back by the phone for more than a second: say so (a tap on the screen asks for it again)
+    run.soundless = soundOn() || !ac || run.paused ? 0 : (run.soundless || t);
+    var note = !ac ? "This browser can't play the sounds." : (!run.paused && run.soundless && t - run.soundless > 1 ? "No sound? Tap the screen." : (awakeOk ? "" : "This phone may let the screen turn off."));
+    set("br-where", s.where || ""); set("br-phase", s.label); set("br-side", s.side || ""); set("br-hint", hint); set("br-note", note);
+    var html = c ? c + (of ? '<span class="br-of">' + of + "</span>" : "") : "";
+    if ($("br-count").innerHTML !== html) $("br-count").innerHTML = html;
+    var cls = "br-run" + (s.kind === "hold" ? " is-hold" : "") + (run.paused ? " is-paused" : "");
+    if ($("br-run").className !== cls) $("br-run").className = cls;
+  }
+  function set(id, txt) { var e = $(id); if (e.textContent !== txt) e.textContent = txt; }
+
+  $("br-play").addEventListener("click", start);
+  $("br-stop").addEventListener("click", function (e) { e.stopPropagation(); stop(); });
+  $("br-pause").addEventListener("click", function (e) { e.stopPropagation(); pauseOrResume(); });
+  $("br-run").addEventListener("click", tapRun);
+  document.addEventListener("keydown", function (e) {
+    if (!run) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapRun(); }
+    if (e.key === "Escape") stop();
+  });
+  if (hasVoice && speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = function () {};
+
+  // For checks on this PC only: the step list and a sound log (off unless turned on).
+  var dbg = window.BreathPage = { build: build, log: [], debug: false, sound: function () { return ac; } };
+  function log(what, t) { if (dbg.debug) dbg.log.push([what, Math.round(t * 1000) / 1000]); }
+
+  drawHome();
+})();
+</script>
+<!-- PASTE END -->
+<script>
+/* Offline helper: after the first online visit, the phone keeps a copy and opens it with no internet. */
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
+</body>
+</html>
